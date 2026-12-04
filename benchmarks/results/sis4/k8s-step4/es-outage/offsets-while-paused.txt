@@ -1,0 +1,8 @@
+
+GROUP              TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+catalog-es-indexer product.events  5          88              113             25              -               -               -
+catalog-es-indexer product.events  4          84              106             22              -               -               -
+catalog-es-indexer product.events  3          102             119             17              -               -               -
+catalog-es-indexer product.events  2          94              113             19              -               -               -
+catalog-es-indexer product.events  1          90              116             26              -               -               -
+catalog-es-indexer product.events  0          95              114             19              -               -               -

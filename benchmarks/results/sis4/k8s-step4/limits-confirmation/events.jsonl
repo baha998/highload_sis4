@@ -1,0 +1,10 @@
+{"at": "2026-12-04T16:58:31.584+00:00", "action": "hpa_max_replicas", "replicas": 1}
+{"at": "2026-12-04T16:58:41.385+00:00", "action": "api_environment", "changes": {"RATE_LIMIT_RPS": 25, "RATE_LIMIT_BURST": 12}}
+{"at": "2026-12-04T16:58:51.390+00:00", "action": "case_started", "case": "rate-limit", "mode": "rate", "seconds": 12, "rate": 180}
+{"at": "2026-12-04T16:59:04.435+00:00", "action": "case_finished", "case": "rate-limit"}
+{"at": "2026-12-04T16:59:04.436+00:00", "action": "api_environment", "changes": {"RATE_LIMIT_RPS": null, "RATE_LIMIT_BURST": null}}
+{"at": "2026-12-04T16:59:13.929+00:00", "action": "api_environment", "changes": {"MAX_SEARCH_IN_FLIGHT": 1}}
+{"at": "2026-12-04T16:59:24.304+00:00", "action": "case_started", "case": "bulkhead", "mode": "bulkhead", "seconds": 16, "rate": 180}
+{"at": "2026-12-04T16:59:41.300+00:00", "action": "case_finished", "case": "bulkhead"}
+{"at": "2026-12-04T16:59:41.301+00:00", "action": "api_environment", "changes": {"MAX_SEARCH_IN_FLIGHT": null}}
+{"at": "2026-12-04T16:59:51.021+00:00", "action": "hpa_max_replicas", "replicas": 4}

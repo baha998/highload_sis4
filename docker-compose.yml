@@ -3,12 +3,26 @@ x-postgres: &postgres
   image: postgres:17
   shm_size: 256m
 x-local-db: &local-db postgres://catalog:catalog@primary:5432/catalog?sslmode=disable
+x-kafka-image: &kafka-image apache/kafka:4.1.2
+x-kafka-topics: &kafka-topics
+  KAFKA_TOPIC_PRODUCTS: ${KAFKA_TOPIC_PRODUCTS:-product.events}
+  KAFKA_TOPIC_DLQ: ${KAFKA_TOPIC_DLQ:-product.events.dlq}
+x-kafka-env: &kafka-env
+  <<: *kafka-topics
+  KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
 x-app-env: &app-env
   PRIMARY_DATABASE_URL: ${COMPOSE_PRIMARY_DATABASE_URL:-postgres://catalog:catalog@primary:5432/catalog?sslmode=disable}
   REPLICA_DATABASE_URL: ${COMPOSE_REPLICA_DATABASE_URL:-}
   REPLICA_FALLBACK: ${REPLICA_FALLBACK:-true}
   DB_POOL_SIZE: ${DB_POOL_SIZE:-20}
   DB_TIMEOUT: ${DB_TIMEOUT:-800ms}
+  MAX_IN_FLIGHT: ${MAX_IN_FLIGHT:-512}
+  MAX_SEARCH_IN_FLIGHT: ${MAX_SEARCH_IN_FLIGHT:-}
+  MAX_WRITE_IN_FLIGHT: ${MAX_WRITE_IN_FLIGHT:-}
+  RATE_LIMIT_RPS: ${RATE_LIMIT_RPS:-0}
+  RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-100}
+  CIRCUIT_BREAKER_FAILURE_THRESHOLD: ${CIRCUIT_BREAKER_FAILURE_THRESHOLD:-5}
+  CIRCUIT_BREAKER_OPEN_TIMEOUT: ${CIRCUIT_BREAKER_OPEN_TIMEOUT:-5s}
   REDIS_URL: ${COMPOSE_REDIS_URL:-}
   CACHE_KEY_NAMESPACE: ${CACHE_KEY_NAMESPACE:-catalog}
   CACHE_TTL: ${CACHE_TTL:-30s}
@@ -113,7 +127,7 @@ services:
     command: ["redis-server","--maxmemory","128mb","--maxmemory-policy","allkeys-lfu","--save","","--appendonly","no"]
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
-    profiles: ["search"]
+    profiles: ["search", "kafka"]
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
@@ -140,6 +154,84 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+  kafka:
+    image: *kafka-image
+    profiles: ["kafka"]
+    environment:
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 6
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+    volumes:
+      - kafka:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL","KAFKA_HEAP_OPTS='-Xms32m -Xmx128m' /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null"]
+      interval: 15s
+      timeout: 8s
+      retries: 8
+      start_period: 15s
+  kafka-init:
+    image: *kafka-image
+    profiles: ["kafka"]
+    environment:
+      <<: *kafka-env
+      KAFKA_HEAP_OPTS: "-Xms32m -Xmx128m"
+    entrypoint: ["/bin/bash", "-euc"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$${KAFKA_BROKERS}" --create --if-not-exists \
+          --topic "$${KAFKA_TOPIC_PRODUCTS}" --partitions 6 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$${KAFKA_BROKERS}" --create --if-not-exists \
+          --topic "$${KAFKA_TOPIC_DLQ}" --partitions 3 --replication-factor 1 --config max.message.bytes=2097152
+    depends_on:
+      kafka:
+        condition: service_healthy
+  relay:
+    build: .
+    command: ["/app/indexer"]
+    profiles: ["kafka"]
+    stop_grace_period: 30s
+    environment:
+      <<: [*app-env, *kafka-env]
+      INDEXER_MODE: relay
+    ports:
+      - "127.0.0.1:${RELAY_METRICS_PORT:-19091}:9091"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+  kafka-indexer:
+    build: .
+    command: ["/app/indexer"]
+    profiles: ["kafka"]
+    restart: on-failure
+    stop_grace_period: 75s
+    environment:
+      <<: *kafka-env
+      INDEXER_MODE: kafka-consumer
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_INDEX: ${ELASTICSEARCH_INDEX:-catalog-products-v1}
+      KAFKA_CONSUMER_GROUP: ${KAFKA_CONSUMER_GROUP:-catalog-es-indexer}
+      KAFKA_CONSUMER_MAX_RETRIES: ${KAFKA_CONSUMER_MAX_RETRIES:-3}
+    ports:
+      - "127.0.0.1:${KAFKA_INDEXER_METRICS_PORT:-19092}:9091"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      elasticsearch:
+        condition: service_healthy
   bench:
     image: postgres:17
     profiles: ["bench"]
@@ -173,3 +265,4 @@ volumes:
   primary:
   standby:
   elasticsearch:
+  kafka:

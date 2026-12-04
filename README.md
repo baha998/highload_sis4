@@ -1,8 +1,14 @@
-# Product Catalog — SIS #3
+# Product Catalog
 
 A Go product catalog with PostgreSQL 17, an optional hot standby and Redis cache, and a separate Elasticsearch indexer. The repository includes the SIS #3 tuning lab, deterministic data generation, raw query-plan collection, and repeatable SQL and HTTP workloads.
 
-## Benchmark highlights
+## SIS #4 — Scale-out and Resilience
+
+SIS #4 adds Redis miss coalescing, API rate limits, circuit breakers and bulkheads, a Kafka outbox relay and Elasticsearch consumer with a DLQ, Prometheus metrics, and Kubernetes deployment with CPU-based autoscaling. In the local load test the API scaled from one to four pods and completed 2,261.33 reads/s at p99 378.14 ms on a 50,000-product fixture.
+
+[Final SIS #4 report](docs/SIS4-REPORT.md) · [Kubernetes deployment and HPA](docs/k8s.md) · [Load test results and raw evidence](benchmarks/results/sis4/k8s-step4/summary.md)
+
+## SIS #3 benchmark highlights
 
 | Experiment | Reference | Compared configuration |
 |---|---:|---:|
@@ -50,8 +56,8 @@ go test ./...
 go test -race ./...
 ```
 
-The [integration instructions](docs/testing.md) set the PostgreSQL, standby and PgBouncer URLs and exercise the live API and search stack. See [API examples](docs/api.md), [database design](docs/database-design.md), [course mapping](docs/course-mapping.md), and [benchmark commands](docs/benchmark-methodology.md).
+The [integration instructions](docs/testing.md) set the PostgreSQL, standby and PgBouncer URLs and exercise the live API and search stack. See [API examples](docs/api.md), [database design](docs/database-design.md), [course mapping](docs/course-mapping.md), [benchmark commands](docs/benchmark-methodology.md), and the [local Kubernetes and HPA guide](docs/k8s.md).
 
-## AI usage
+## AI Usage
 
-Codex was used to review the lecture material and draft the Go implementation, SQL, tests, benchmark scripts, and documentation. The verification report records which checks were executed and which measurements still need to be run.
+Codex helped generate and revise the Go implementation, Kubernetes manifests, and load-test scripts, and analyze the collected telemetry. The generated outputs and reported measurements were verified locally through test runs and checks against the raw evidence.

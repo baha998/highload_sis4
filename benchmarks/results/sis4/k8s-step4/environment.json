@@ -1,0 +1,40 @@
+{
+  "context": "docker-desktop",
+  "namespace": "catalog",
+  "api": "http://localhost:8080",
+  "processor": {
+    "Name": "Intel(R) Core(TM) i5-10500H CPU @ 2.50GHz",
+    "NumberOfCores": 6,
+    "NumberOfLogicalProcessors": 12
+  },
+  "docker_cpus": 12,
+  "docker_memory_bytes": 8257286144,
+  "docker_engine": "29.7.2",
+  "kubernetes": "v1.36.1",
+  "node_runtime": "containerd://2.3.1",
+  "node_kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "fixture_config": {
+    "CACHE_KEY_NAMESPACE": "catalog",
+    "CACHE_TTL": "30s",
+    "CIRCUIT_BREAKER_FAILURE_THRESHOLD": "5",
+    "CIRCUIT_BREAKER_OPEN_TIMEOUT": "5s",
+    "DB_POOL_SIZE": "12",
+    "DB_TIMEOUT": "800ms",
+    "ELASTICSEARCH_INDEX": "catalog-products-v1",
+    "HTTP_ADDR": ":8080",
+    "INDEXER_WORKERS": "4",
+    "KAFKA_CONSUMER_GROUP": "catalog-es-indexer",
+    "KAFKA_CONSUMER_MAX_RETRIES": "3",
+    "KAFKA_TOPIC_DLQ": "product.events.dlq",
+    "KAFKA_TOPIC_PRODUCTS": "product.events",
+    "MAX_IN_FLIGHT": "512",
+    "MAX_SEARCH_IN_FLIGHT": "64",
+    "MAX_WRITE_IN_FLIGHT": "8",
+    "MIGRATION_TARGET": "2",
+    "RATE_LIMIT_BURST": "100",
+    "RATE_LIMIT_RPS": "0",
+    "REQUEST_TIMEOUT": "3s",
+    "WORKER_METRICS_ADDR": ":9091"
+  },
+  "k6": "k6.exe v1.2.3 (commit/e4a5a88f7c, go1.24.6, windows/amd64)"
+}

@@ -1,0 +1,35 @@
+SET
+SET
+SET
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+INSERT 0 8
+INSERT 0 120
+ setval 
+--------
+    128
+(1 row)
+
+INSERT 0 100
+ setval 
+--------
+    100
+(1 row)
+
+INSERT 0 50000
+ setval 
+--------
+  50000
+(1 row)
+
+INSERT 0 7584
+COMMIT
+VACUUM
+VACUUM
+VACUUM
+VACUUM

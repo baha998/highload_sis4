@@ -3,12 +3,20 @@ package search
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
+	"time"
+
+	"product-catalog/internal/catalog"
+	"product-catalog/internal/resilience"
 )
 
 func TestVersionAwareDuplicateAndOutOfOrder(t *testing.T) {
@@ -33,7 +41,7 @@ func TestVersionAwareDuplicateAndOutOfOrder(t *testing.T) {
 		w.WriteHeader(201)
 	}))
 	defer server.Close()
-	e, err := Open(server.URL, "products")
+	e, err := Open(server.URL, "products", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,4 +55,49 @@ func TestVersionAwareDuplicateAndOutOfOrder(t *testing.T) {
 	if stored != 3 {
 		t.Fatalf("last stored version = %d", stored)
 	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestSearchCircuitFailsFastAndRecovers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		breaker := resilience.NewBreaker(1, time.Second, nil)
+		elastic, err := Open("http://elasticsearch", "products", breaker)
+		if err != nil {
+			t.Fatal(err)
+		}
+		healthy, calls := false, 0
+		elastic.client.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if !healthy {
+				return nil, errors.New("Elasticsearch unavailable")
+			}
+			body := `{"hits":{"hits":[]}}`
+			if r.URL.Path == "/products/_pit" {
+				body = `{"id":"test-pit"}`
+			}
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+		})
+		query := catalog.SearchQuery{Filter: catalog.Filter{Limit: 1}}
+		for range 2 {
+			if _, err := elastic.Search(t.Context(), query); !errors.Is(err, catalog.ErrUnavailable) {
+				t.Fatalf("search error = %v, want dependency unavailable", err)
+			}
+		}
+		if calls != 1 {
+			t.Fatalf("HTTP calls while opening and open = %d, want 1", calls)
+		}
+		healthy = true
+		time.Sleep(time.Second)
+		for range 2 {
+			if _, err := elastic.Search(t.Context(), query); err != nil {
+				t.Fatalf("search after recovery: %v", err)
+			}
+		}
+		if calls != 7 {
+			t.Fatalf("HTTP calls after recovery = %d, want 7", calls)
+		}
+	})
 }

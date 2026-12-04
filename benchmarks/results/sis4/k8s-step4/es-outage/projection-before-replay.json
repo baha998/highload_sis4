@@ -1,0 +1,40 @@
+{
+  "lag": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "stale": {
+    "49032": {
+      "elasticsearch_version": 1,
+      "postgres_version": 2
+    },
+    "49033": {
+      "elasticsearch_version": 1,
+      "postgres_version": 2
+    },
+    "49034": {
+      "elasticsearch_version": 1,
+      "postgres_version": 2
+    },
+    "49035": {
+      "elasticsearch_version": 1,
+      "postgres_version": 2
+    },
+    "49036": {
+      "elasticsearch_version": 1,
+      "postgres_version": 2
+    },
+    "49037": {
+      "elasticsearch_version": 1,
+      "postgres_version": 2
+    },
+    "49038": {
+      "elasticsearch_version": 1,
+      "postgres_version": 2
+    }
+  }
+}

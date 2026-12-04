@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"golang.org/x/sync/singleflight"
 )
 
 var (
@@ -173,26 +176,58 @@ type Searcher interface {
 }
 
 type Service struct {
-	repo   Repository
-	cache  Cache
-	search Searcher
+	repo      Repository
+	cache     Cache
+	search    Searcher
+	cacheLoad CacheLoad
+	loads     singleflight.Group
 }
 
-func New(repo Repository, cache Cache, search Searcher) *Service {
-	return &Service{repo: repo, cache: cache, search: search}
+type CacheLoad struct {
+	Timeout     time.Duration
+	OnCoalesced func()
+}
+
+func New(repo Repository, cache Cache, search Searcher, load CacheLoad) *Service {
+	return &Service{repo: repo, cache: cache, search: search, cacheLoad: load}
 }
 
 func (s *Service) Get(ctx context.Context, id int64, fresh bool) (Product, error) {
-	if !fresh && s.cache != nil {
-		if p, ok := s.cache.Get(ctx, id); ok {
+	if fresh || s.cache == nil {
+		return s.repo.Get(ctx, id, fresh)
+	}
+	if p, ok := s.cache.Get(ctx, id); ok {
+		return p, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return Product{}, err
+	}
+
+	loaded := false
+	result := s.loads.DoChan(strconv.FormatInt(id, 10), func() (any, error) {
+		loaded = true
+		loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.cacheLoad.Timeout)
+		defer cancel()
+		// A previous load may have filled the cache since this caller's miss.
+		if p, ok := s.cache.Get(loadCtx, id); ok {
 			return p, nil
 		}
+		p, err := s.repo.Get(loadCtx, id, false)
+		if err == nil {
+			s.cache.Put(loadCtx, p)
+		}
+		return p, err
+	})
+	select {
+	case <-ctx.Done():
+		return Product{}, ctx.Err()
+	case res := <-result:
+		// The result send synchronizes with the loader's write to loaded.
+		if !loaded && s.cacheLoad.OnCoalesced != nil {
+			s.cacheLoad.OnCoalesced()
+		}
+		return res.Val.(Product), res.Err
 	}
-	p, err := s.repo.Get(ctx, id, fresh)
-	if err == nil && !fresh && s.cache != nil {
-		s.cache.Put(ctx, p)
-	}
-	return p, err
 }
 
 func (s *Service) Categories(ctx context.Context) ([]*CategoryNode, error) {

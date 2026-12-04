@@ -1,0 +1,326 @@
+{
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [],
+    "checks": []
+  },
+  "options": {
+    "summaryTrendStats": [
+      "med",
+      "p(95)",
+      "p(99)",
+      "count"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": true
+  },
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 5112.1495
+  },
+  "metrics": {
+    "sis4_latency_w0_card": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 8.42965,
+        "p(95)": 235.2209,
+        "p(99)": 259.548395,
+        "count": 768
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "count": 768,
+        "med": 0,
+        "p(95)": 3.6699,
+        "p(99)": 4.6739
+      }
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 768
+      }
+    },
+    "sis4_429_w0_card": {
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 768
+      },
+      "type": "rate"
+    },
+    "sis4_429_w0_all": {
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 768
+      },
+      "type": "rate"
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0,
+        "p(95)": 0.5692,
+        "p(99)": 1.2668,
+        "count": 768
+      }
+    },
+    "sis4_503_w0_card": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 768
+      }
+    },
+    "sis4_latency_total_all": {
+      "values": {
+        "count": 768,
+        "med": 8.42965,
+        "p(95)": 235.2209,
+        "p(99)": 259.548395
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 1749.680425,
+        "p(99)": 1842.0079,
+        "count": 768,
+        "med": 699.8176
+      }
+    },
+    "sis4_503_w0_all": {
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 768
+      },
+      "type": "rate"
+    },
+    "sis4_503_total_all": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 768
+      }
+    },
+    "http_req_sending": {
+      "contains": "time",
+      "values": {
+        "p(95)": 1.0006849999999998,
+        "p(99)": 3.982236000000002,
+        "count": 768,
+        "med": 0
+      },
+      "type": "trend"
+    },
+    "sis4_latency_w0_all": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 8.42965,
+        "p(95)": 235.2209,
+        "p(99)": 259.548395,
+        "count": 768
+      }
+    },
+    "sis4_error_total_card": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "passes": 0,
+        "fails": 768,
+        "rate": 0
+      }
+    },
+    "sis4_error_w0_card": {
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 768
+      },
+      "type": "rate"
+    },
+    "sis4_error_total_all": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "passes": 0,
+        "fails": 768,
+        "rate": 0
+      }
+    },
+    "sis4_429_total_card": {
+      "contains": "default",
+      "values": {
+        "fails": 768,
+        "rate": 0,
+        "passes": 0
+      },
+      "type": "rate"
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 8.42965,
+        "p(95)": 235.2209,
+        "p(99)": 259.548395,
+        "count": 768
+      }
+    },
+    "sis4_503_total_card": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 768
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 461184,
+        "rate": 90213.32416041433
+      }
+    },
+    "sis4_429_total_all": {
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 768
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "http_reqs": {
+      "values": {
+        "count": 768,
+        "rate": 150.23034831043185
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 128,
+        "min": 128,
+        "max": 128
+      }
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 128,
+        "min": 128,
+        "max": 128
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 8.0435,
+        "p(95)": 235.2209,
+        "p(99)": 259.11371,
+        "count": 768
+      }
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 0,
+        "count": 768,
+        "med": 0,
+        "p(95)": 0
+      }
+    },
+    "sis4_error_w0_all": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "passes": 0,
+        "fails": 768,
+        "rate": 0
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 8.42965,
+        "p(95)": 235.2209,
+        "p(99)": 259.548395,
+        "count": 768
+      }
+    },
+    "iterations": {
+      "contains": "default",
+      "values": {
+        "count": 768,
+        "rate": 150.23034831043185
+      },
+      "type": "counter"
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0,
+        "p(95)": 0.9989,
+        "p(99)": 1.946366000000003,
+        "count": 768
+      }
+    },
+    "sis4_latency_total_card": {
+      "values": {
+        "p(95)": 235.2209,
+        "p(99)": 259.548395,
+        "count": 768,
+        "med": 8.42965
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 66816,
+        "rate": 13070.04030300757
+      }
+    }
+  },
+  "setup_data": {
+    "release": 1796402939427
+  }
+}

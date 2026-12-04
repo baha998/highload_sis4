@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: catalog
+resources:
+  - 00-namespace.yaml
+  - 01-configmap.yaml
+  - 02-secret.yaml
+  - 10-postgres.yaml
+  - 11-redis.yaml
+  - 12-kafka.yaml
+  - 13-elasticsearch.yaml
+  - 20-api.yaml
+  - 21-relay.yaml
+  - 22-kafka-indexer.yaml
+  - 30-hpa.yaml

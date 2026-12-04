@@ -40,7 +40,8 @@ func run(ctx context.Context, log *slog.Logger) error {
 	repo := postgres.New(primary, replica, cfg.DBTimeout, cfg.ReplicaFallback, m)
 	var cards catalog.Cache
 	if cfg.Redis != "" {
-		client, err := cache.Open(cfg.Redis, cfg.CacheNamespace, cfg.CacheTTL, m)
+		breaker := m.CircuitBreaker("redis", cfg.BreakerFailures, cfg.BreakerOpenTimeout)
+		client, err := cache.Open(cfg.Redis, cfg.CacheNamespace, cfg.CacheTTL, m, breaker)
 		if err != nil {
 			return err
 		}
@@ -49,7 +50,8 @@ func run(ctx context.Context, log *slog.Logger) error {
 	}
 	var searcher catalog.Searcher
 	if cfg.Elasticsearch != "" {
-		backend, err := search.Open(cfg.Elasticsearch, cfg.Index)
+		breaker := m.CircuitBreaker("elasticsearch", cfg.BreakerFailures, cfg.BreakerOpenTimeout)
+		backend, err := search.Open(cfg.Elasticsearch, cfg.Index, breaker)
 		if err != nil {
 			return err
 		}
@@ -77,7 +79,11 @@ func run(ctx context.Context, log *slog.Logger) error {
 			}
 		}
 	}()
-	handler := httpapi.New(catalog.New(repo, cards, searcher), repo.Ping, log, m, cfg.RequestTimeout, cfg.MaxInFlight)
+	service := catalog.New(repo, cards, searcher, catalog.CacheLoad{Timeout: cfg.RequestTimeout, OnCoalesced: m.CacheCoalesced.Inc})
+	handler := httpapi.New(service, repo.Ping, log, m, cfg.RequestTimeout, httpapi.Limits{
+		Global: cfg.MaxInFlight, Search: cfg.MaxSearchInFlight, Write: cfg.MaxWriteInFlight,
+		Rate: cfg.RateLimitRPS, Burst: cfg.RateLimitBurst,
+	})
 	log.Info("catalog API listening", "addr", cfg.Addr)
 	return httpapi.Serve(ctx, cfg.Addr, handler, cfg.RequestTimeout)
 }

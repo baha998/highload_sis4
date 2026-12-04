@@ -1,0 +1,16 @@
+{
+  "brands": 100,
+  "bulk_status_counts": {
+    "201": 49485,
+    "409": 515
+  },
+  "categories": 128,
+  "first_id": 1,
+  "index_seed": false,
+  "indexed_before_bulk": 515,
+  "indexed_products": 50000,
+  "last_id": 50000,
+  "pending_outbox": 0,
+  "products": 50000,
+  "seed_sql": "benchmarks/sql/seed.sql"
+}

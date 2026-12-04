@@ -7,3 +7,9 @@ scrape_configs:
   - job_name: catalog-indexer
     static_configs:
       - targets: ["indexer:9091"]
+  - job_name: catalog-kafka-relay
+    static_configs:
+      - targets: ["relay:9091"]
+  - job_name: catalog-kafka-indexer
+    static_configs:
+      - targets: ["kafka-indexer:9091"]

@@ -17,6 +17,7 @@ type Event struct {
 	ID, ProductID, Version, Attempts int64
 	Token                            string
 	Payload                          json.RawMessage
+	CreatedAt                        time.Time
 }
 
 type Queue interface {
@@ -25,16 +26,13 @@ type Queue interface {
 	Retry(context.Context, Event, time.Duration, string) error
 }
 
-type Sink interface {
-	Index(context.Context, int64, int64, json.RawMessage) error
-}
-
 type Worker struct {
 	Queue       Queue
-	Sink        Sink
+	Deliver     func(context.Context, Event) error
 	Logger      *slog.Logger
 	Metrics     *observability.Metrics
 	Concurrency int
+	Drain       bool
 }
 
 func (w Worker) Run(ctx context.Context) {
@@ -71,10 +69,13 @@ func (w Worker) Run(ctx context.Context) {
 }
 
 func (w Worker) process(ctx context.Context, e Event) {
+	if w.Drain {
+		ctx = context.WithoutCancel(ctx)
+	}
 	start := time.Now()
 	defer func() { w.Metrics.Delivery.Observe(time.Since(start).Seconds()) }()
-	index, cancel := context.WithTimeout(ctx, 4*time.Second)
-	err := w.Sink.Index(index, e.ProductID, e.Version, e.Payload)
+	delivery, cancel := context.WithTimeout(ctx, 4*time.Second)
+	err := w.Deliver(delivery, e)
 	cancel()
 	if ctx.Err() != nil {
 		return
@@ -88,7 +89,7 @@ func (w Worker) process(ctx context.Context, e Event) {
 		if len(message) > 350 {
 			message = message[:350]
 		}
-		w.Logger.Warn("index attempt failed", "event_id", e.ID, "attempt", e.Attempts, "error", message)
+		w.Logger.Warn("outbox delivery failed", "event_id", e.ID, "attempt", e.Attempts, "error", message)
 		err = w.Queue.Retry(ctx, e, delay+rand.N(delay/2), strings.ReplaceAll(message, "\x00", ""))
 	}
 	if err != nil {

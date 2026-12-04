@@ -24,16 +24,36 @@ import (
 )
 
 type API struct {
-	catalog *catalog.Service
-	ready   func(context.Context) error
-	logger  *slog.Logger
-	metrics *observability.Metrics
-	timeout time.Duration
-	slots   chan struct{}
+	catalog     *catalog.Service
+	ready       func(context.Context) error
+	logger      *slog.Logger
+	metrics     *observability.Metrics
+	timeout     time.Duration
+	slots       chan struct{}
+	searchSlots chan struct{}
+	writeSlots  chan struct{}
+	rate        *tokenBucket
 }
 
-func New(service *catalog.Service, ready func(context.Context) error, logger *slog.Logger, m *observability.Metrics, timeout time.Duration, concurrency int) http.Handler {
-	a := &API{catalog: service, ready: ready, logger: logger, metrics: m, timeout: timeout, slots: make(chan struct{}, concurrency)}
+type Limits struct {
+	Global, Search, Write int
+	Rate, Burst           int
+}
+
+func New(service *catalog.Service, ready func(context.Context) error, logger *slog.Logger, m *observability.Metrics, timeout time.Duration, limits Limits) http.Handler {
+	a := &API{
+		catalog: service, ready: ready, logger: logger, metrics: m, timeout: timeout,
+		slots: make(chan struct{}, limits.Global),
+	}
+	if limits.Search > 0 {
+		a.searchSlots = make(chan struct{}, limits.Search)
+	}
+	if limits.Write > 0 {
+		a.writeSlots = make(chan struct{}, limits.Write)
+	}
+	if limits.Rate > 0 {
+		a.rate = &tokenBucket{rate: float64(limits.Rate), burst: float64(limits.Burst), tokens: float64(limits.Burst), last: time.Now()}
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/products/{id}", a.get)
 	mux.HandleFunc("GET /v1/categories", a.categories)
@@ -97,23 +117,52 @@ func (a *API) instrument(mux *http.ServeMux) http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), a.timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
+		if r.URL.Path == "/metrics" || r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
+			mux.ServeHTTP(sw, r)
+			return
+		}
+		if a.rate != nil && !a.rate.allow() {
+			a.metrics.RateLimited.Inc()
+			sw.Header().Set("Retry-After", "1")
+			problem(sw, http.StatusTooManyRequests, "rate_limited", "request rate limit exceeded")
+			return
+		}
 		if route == "unmatched" {
 			// ServeMux determines 404 versus 405 and the Allow header.
 			mux.ServeHTTP(unmatchedWriter{sw}, r)
 			return
 		}
-		if r.URL.Path == "/metrics" || r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
-			mux.ServeHTTP(sw, r)
+		var slots chan struct{}
+		var pool string
+		switch route {
+		case "GET /v1/search":
+			slots, pool = a.searchSlots, "search"
+		case "POST /v1/products", "PATCH /v1/products/{id}":
+			slots, pool = a.writeSlots, "write"
+		}
+		if slots != nil {
+			if !a.acquire(sw, slots, pool) {
+				return
+			}
+			defer func() { <-slots }()
+		}
+		if !a.acquire(sw, a.slots, "global") {
 			return
 		}
-		select {
-		case a.slots <- struct{}{}:
-			defer func() { <-a.slots }()
-			mux.ServeHTTP(sw, r)
-		default:
-			a.fail(sw, r, catalog.ErrUnavailable)
-		}
+		defer func() { <-a.slots }()
+		mux.ServeHTTP(sw, r)
 	})
+}
+
+func (a *API) acquire(w http.ResponseWriter, slots chan struct{}, pool string) bool {
+	select {
+	case slots <- struct{}{}:
+		return true
+	default:
+		a.metrics.BulkheadReject.WithLabelValues(pool).Inc()
+		problem(w, http.StatusServiceUnavailable, "unavailable", "service temporarily unavailable")
+		return false
+	}
 }
 
 type unmatchedWriter struct{ *statusWriter }

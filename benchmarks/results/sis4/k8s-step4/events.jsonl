@@ -1,0 +1,39 @@
+{"at": "2026-12-04T16:47:15.565+00:00", "action": "hpa_max_replicas", "replicas": 1}
+{"at": "2026-12-04T16:47:16.257+00:00", "action": "case_started", "case": "cache-warmup-off", "mode": "reads", "seconds": 12, "rate": 240}
+{"at": "2026-12-04T16:47:29.246+00:00", "action": "case_finished", "case": "cache-warmup-off"}
+{"at": "2026-12-04T16:47:29.736+00:00", "action": "case_started", "case": "cache-off", "mode": "reads", "seconds": 36, "rate": 240}
+{"at": "2026-12-04T16:48:06.457+00:00", "action": "case_finished", "case": "cache-off"}
+{"at": "2026-12-04T16:48:06.864+00:00", "action": "case_started", "case": "cache-warmup-on", "mode": "reads", "seconds": 12, "rate": 240}
+{"at": "2026-12-04T16:48:19.705+00:00", "action": "case_finished", "case": "cache-warmup-on"}
+{"at": "2026-12-04T16:48:20.223+00:00", "action": "case_started", "case": "cache-on", "mode": "reads", "seconds": 36, "rate": 240}
+{"at": "2026-12-04T16:48:57.017+00:00", "action": "case_finished", "case": "cache-on"}
+{"at": "2026-12-04T16:48:57.704+00:00", "action": "case_started", "case": "stampede", "mode": "stampede", "seconds": 10, "rate": 240}
+{"at": "2026-12-04T16:49:03.550+00:00", "action": "case_finished", "case": "stampede"}
+{"at": "2026-12-04T16:49:04.028+00:00", "action": "case_started", "case": "redis-outage", "mode": "reads", "seconds": 72, "rate": 240}
+{"at": "2026-12-04T16:49:19.072+00:00", "action": "scale_requested", "workload": "redis", "replicas": 0}
+{"at": "2026-12-04T16:49:19.214+00:00", "action": "scale_applied", "workload": "redis", "replicas": 0}
+{"at": "2026-12-04T16:49:44.113+00:00", "action": "scale_requested", "workload": "redis", "replicas": 1}
+{"at": "2026-12-04T16:49:44.265+00:00", "action": "scale_applied", "workload": "redis", "replicas": 1}
+{"at": "2026-12-04T16:50:16.772+00:00", "action": "case_finished", "case": "redis-outage"}
+{"at": "2026-12-04T16:50:17.389+00:00", "action": "case_started", "case": "es-outage", "mode": "es", "seconds": 132, "rate": 170}
+{"at": "2026-12-04T16:50:32.510+00:00", "action": "scale_requested", "workload": "elasticsearch", "replicas": 0}
+{"at": "2026-12-04T16:50:32.662+00:00", "action": "scale_applied", "workload": "elasticsearch", "replicas": 0}
+{"at": "2026-12-04T16:50:44.924+00:00", "action": "scale_requested", "workload": "kafka-indexer", "replicas": 0}
+{"at": "2026-12-04T16:50:45.072+00:00", "action": "scale_applied", "workload": "kafka-indexer", "replicas": 0}
+{"at": "2026-12-04T16:50:57.454+00:00", "action": "scale_requested", "workload": "elasticsearch", "replicas": 1}
+{"at": "2026-12-04T16:50:57.594+00:00", "action": "scale_applied", "workload": "elasticsearch", "replicas": 1}
+{"at": "2026-12-04T16:51:41.136+00:00", "action": "scale_requested", "workload": "kafka-indexer", "replicas": 1}
+{"at": "2026-12-04T16:51:41.297+00:00", "action": "scale_applied", "workload": "kafka-indexer", "replicas": 1}
+{"at": "2026-12-04T16:52:30.193+00:00", "action": "case_finished", "case": "es-outage"}
+{"at": "2026-12-04T16:52:34.733+00:00", "action": "replay_stale_fixture_versions", "products": 7}
+{"at": "2026-12-04T16:52:39.145+00:00", "action": "api_environment", "changes": {"RATE_LIMIT_RPS": 25, "RATE_LIMIT_BURST": 12}}
+{"at": "2026-12-04T16:52:42.119+00:00", "action": "case_started", "case": "rate-limit", "mode": "rate", "seconds": 12, "rate": 180}
+{"at": "2026-12-04T16:52:54.764+00:00", "action": "case_finished", "case": "rate-limit"}
+{"at": "2026-12-04T16:52:54.764+00:00", "action": "api_environment", "changes": {"RATE_LIMIT_RPS": null, "RATE_LIMIT_BURST": null}}
+{"at": "2026-12-04T16:52:57.713+00:00", "action": "api_environment", "changes": {"MAX_SEARCH_IN_FLIGHT": 1}}
+{"at": "2026-12-04T16:53:01.197+00:00", "action": "case_started", "case": "bulkhead", "mode": "bulkhead", "seconds": 16, "rate": 180}
+{"at": "2026-12-04T16:53:17.825+00:00", "action": "case_finished", "case": "bulkhead"}
+{"at": "2026-12-04T16:53:17.826+00:00", "action": "api_environment", "changes": {"MAX_SEARCH_IN_FLIGHT": null}}
+{"at": "2026-12-04T16:53:20.765+00:00", "action": "hpa_max_replicas", "replicas": 4}
+{"at": "2026-12-04T16:53:21.373+00:00", "action": "case_started", "case": "hpa", "mode": "hpa", "seconds": 180, "rate": 240}
+{"at": "2026-12-04T16:56:22.757+00:00", "action": "case_finished", "case": "hpa"}

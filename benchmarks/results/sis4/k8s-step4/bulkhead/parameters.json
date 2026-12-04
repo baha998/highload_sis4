@@ -1,0 +1,9 @@
+{
+  "BASE_URL": "http://localhost:8080",
+  "BUCKET_SECONDS": "4",
+  "K6_NO_USAGE_REPORT": "true",
+  "MODE": "bulkhead",
+  "PRODUCTS": "50000",
+  "RATE": "180",
+  "SECONDS": "16"
+}

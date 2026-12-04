@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-indexer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kafka-indexer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kafka-indexer
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 75
+      containers:
+        - name: kafka-indexer
+          image: product-catalog:sis4
+          imagePullPolicy: IfNotPresent
+          command: [/app/indexer]
+          envFrom:
+            - configMapRef:
+                name: catalog-config
+          env:
+            - name: INDEXER_MODE
+              value: kafka-consumer
+            - name: KAFKA_BROKERS
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-connections
+                  key: KAFKA_BROKERS
+            - name: ELASTICSEARCH_URL
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-connections
+                  key: ELASTICSEARCH_URL
+          ports:
+            - name: health
+              containerPort: 9091
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            periodSeconds: 3
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 192Mi

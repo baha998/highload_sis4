@@ -1,0 +1,9 @@
+{
+  "BASE_URL": "http://localhost:8080",
+  "BUCKET_SECONDS": "10",
+  "K6_NO_USAGE_REPORT": "true",
+  "MODE": "stampede",
+  "PRODUCTS": "50000",
+  "RATE": "240",
+  "SECONDS": "10"
+}

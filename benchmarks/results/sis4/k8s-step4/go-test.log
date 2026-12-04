@@ -1,0 +1,16 @@
+?   	product-catalog/cmd/api	[no test files]
+?   	product-catalog/cmd/catalogctl	[no test files]
+?   	product-catalog/cmd/indexer	[no test files]
+?   	product-catalog/cmd/poolbench	[no test files]
+ok  	product-catalog/internal/cache	(cached)
+ok  	product-catalog/internal/catalog	(cached)
+?   	product-catalog/internal/config	[no test files]
+ok  	product-catalog/internal/httpapi	(cached)
+ok  	product-catalog/internal/kafkapipeline	(cached)
+?   	product-catalog/internal/observability	[no test files]
+ok  	product-catalog/internal/outbox	(cached)
+ok  	product-catalog/internal/resilience	(cached)
+ok  	product-catalog/internal/search	(cached)
+?   	product-catalog/internal/storage/postgres	[no test files]
+?   	product-catalog/migrations	[no test files]
+ok  	product-catalog/tests/integration	(cached)

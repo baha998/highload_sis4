@@ -1,0 +1,12 @@
+{"at": "2026-12-04T16:56:32.059+00:00", "action": "hpa_max_replicas", "replicas": 1}
+{"at": "2026-12-04T16:56:42.119+00:00", "action": "case_started", "case": "cache-warmup-off", "mode": "reads", "seconds": 8, "rate": 240}
+{"at": "2026-12-04T16:56:50.751+00:00", "action": "case_finished", "case": "cache-warmup-off"}
+{"at": "2026-12-04T16:56:51.207+00:00", "action": "case_started", "case": "cache-off", "mode": "reads", "seconds": 18, "rate": 240}
+{"at": "2026-12-04T16:57:09.850+00:00", "action": "case_finished", "case": "cache-off"}
+{"at": "2026-12-04T16:57:10.261+00:00", "action": "case_started", "case": "cache-warmup-on", "mode": "reads", "seconds": 8, "rate": 240}
+{"at": "2026-12-04T16:57:18.892+00:00", "action": "case_finished", "case": "cache-warmup-on"}
+{"at": "2026-12-04T16:57:19.320+00:00", "action": "case_started", "case": "cache-on", "mode": "reads", "seconds": 18, "rate": 240}
+{"at": "2026-12-04T16:57:38.055+00:00", "action": "case_finished", "case": "cache-on"}
+{"at": "2026-12-04T16:57:38.709+00:00", "action": "case_started", "case": "stampede", "mode": "stampede", "seconds": 10, "rate": 240}
+{"at": "2026-12-04T16:57:44.533+00:00", "action": "case_finished", "case": "stampede"}
+{"at": "2026-12-04T16:57:44.534+00:00", "action": "hpa_max_replicas", "replicas": 4}

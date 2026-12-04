@@ -2,7 +2,6 @@ package outbox
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -24,20 +23,16 @@ func (q *testQueue) Retry(_ context.Context, _ Event, delay time.Duration, messa
 	return nil
 }
 
-type sinkFunc func() error
-
-func (f sinkFunc) Index(context.Context, int64, int64, json.RawMessage) error { return f() }
-
 func TestWorkerAckAndRetry(t *testing.T) {
 	q := &testQueue{}
 	fail := true
 	w := Worker{Queue: q, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Metrics: observability.New(),
-		Sink: sinkFunc(func() error {
+		Deliver: func(context.Context, Event) error {
 			if fail {
 				return errors.New("temporary failure")
 			}
 			return nil
-		})}
+		}}
 	e := Event{ID: 1, Attempts: 1}
 	w.process(context.Background(), e)
 	if q.acks != 0 || q.retries != 1 {

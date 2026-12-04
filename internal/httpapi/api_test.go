@@ -14,7 +14,7 @@ import (
 )
 
 func TestRequestErrors(t *testing.T) {
-	h := New(catalog.New(nil, nil, nil), func(context.Context) error { return nil }, slog.New(slog.NewTextHandler(io.Discard, nil)), observability.New(), time.Second, 2)
+	h := New(catalog.New(nil, nil, nil, catalog.CacheLoad{}), func(context.Context) error { return nil }, slog.New(slog.NewTextHandler(io.Discard, nil)), observability.New(), time.Second, Limits{Global: 2})
 	for _, tt := range []struct {
 		method, path, body, code string
 		status                   int

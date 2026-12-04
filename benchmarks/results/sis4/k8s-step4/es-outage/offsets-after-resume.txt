@@ -1,0 +1,8 @@
+
+GROUP              TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                              HOST            CLIENT-ID
+catalog-es-indexer product.events  5          130             130             0               kgo-dcc7733f-1911-4a1c-871b-54269314e9a7 /10.244.0.23    kgo
+catalog-es-indexer product.events  4          120             120             0               kgo-dcc7733f-1911-4a1c-871b-54269314e9a7 /10.244.0.23    kgo
+catalog-es-indexer product.events  3          135             135             0               kgo-dcc7733f-1911-4a1c-871b-54269314e9a7 /10.244.0.23    kgo
+catalog-es-indexer product.events  2          131             131             0               kgo-dcc7733f-1911-4a1c-871b-54269314e9a7 /10.244.0.23    kgo
+catalog-es-indexer product.events  1          136             136             0               kgo-dcc7733f-1911-4a1c-871b-54269314e9a7 /10.244.0.23    kgo
+catalog-es-indexer product.events  0          127             127             0               kgo-dcc7733f-1911-4a1c-871b-54269314e9a7 /10.244.0.23    kgo

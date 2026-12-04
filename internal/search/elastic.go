@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -16,23 +17,26 @@ import (
 	"time"
 
 	"product-catalog/internal/catalog"
+	"product-catalog/internal/resilience"
 )
 
 type Elastic struct {
 	base, index string
 	client      *http.Client
+	breaker     *resilience.Breaker
 }
 
 var indexPattern = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,127}$")
 
-func Open(raw, index string) (*Elastic, error) {
+func Open(raw, index string, breaker *resilience.Breaker) (*Elastic, error) {
 	uri, err := url.Parse(raw)
 	if err != nil || (uri.Scheme != "http" && uri.Scheme != "https") || uri.Host == "" || uri.RawQuery != "" || uri.Fragment != "" || !indexPattern.MatchString(index) {
 		return nil, fmt.Errorf("invalid Elasticsearch URL or index")
 	}
 	return &Elastic{
 		base: strings.TrimRight(raw, "/"), index: index,
-		client: &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+		client:  &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+		breaker: breaker,
 	}, nil
 }
 
@@ -82,16 +86,41 @@ func (e *Elastic) Ensure(ctx context.Context) error {
 	return fmt.Errorf("create Elasticsearch index: HTTP %d: %.300s", status, data)
 }
 
-func (e *Elastic) Index(ctx context.Context, id, version int64, payload json.RawMessage) error {
-	path := "/" + e.index + "/_doc/" + strconv.FormatInt(id, 10) + "?version_type=external&version=" + strconv.FormatInt(version, 10)
-	status, data, err := e.call(ctx, http.MethodPut, path, payload)
+func (e *Elastic) Ready(ctx context.Context) error {
+	status, _, err := e.call(ctx, http.MethodHead, "/"+e.index, nil)
 	if err != nil {
 		return err
 	}
-	if status == 200 || status == 201 || status == 409 && isError(data, "version_conflict_engine_exception") {
-		return nil
+	if status != http.StatusOK {
+		return fmt.Errorf("Elasticsearch index readiness: HTTP %d", status)
 	}
-	return fmt.Errorf("index product: HTTP %d: %.300s", status, data)
+	return nil
+}
+
+var ErrInvalidSnapshot = errors.New("Elasticsearch rejected the product snapshot")
+
+func (e *Elastic) Index(ctx context.Context, id, version int64, payload json.RawMessage) error {
+	_, err := e.IndexSnapshot(ctx, id, version, payload)
+	return err
+}
+
+func (e *Elastic) IndexSnapshot(ctx context.Context, id, version int64, payload json.RawMessage) (versionConflict bool, err error) {
+	path := "/" + e.index + "/_doc/" + strconv.FormatInt(id, 10) + "?version_type=external&version=" + strconv.FormatInt(version, 10)
+	status, data, err := e.call(ctx, http.MethodPut, path, payload)
+	if err != nil {
+		return false, err
+	}
+	if status == http.StatusConflict && isError(data, "version_conflict_engine_exception") {
+		return true, nil
+	}
+	switch status {
+	case http.StatusOK, http.StatusCreated:
+		return false, nil
+	case http.StatusBadRequest, http.StatusRequestEntityTooLarge, http.StatusUnprocessableEntity:
+		return false, fmt.Errorf("%w: HTTP %d: %.300s", ErrInvalidSnapshot, status, data)
+	default:
+		return false, fmt.Errorf("index product: HTTP %d: %.300s", status, data)
+	}
 }
 
 type position struct {
@@ -111,6 +140,29 @@ type searchResponse struct {
 }
 
 func (e *Elastic) Search(ctx context.Context, q catalog.SearchQuery) (catalog.Page, error) {
+	if e.breaker == nil {
+		return e.search(ctx, q)
+	}
+	if err := ctx.Err(); err != nil {
+		return catalog.Page{}, err
+	}
+	complete, ok := e.breaker.Allow()
+	if !ok {
+		return catalog.Page{}, fmt.Errorf("%w: Elasticsearch circuit breaker open", catalog.ErrUnavailable)
+	}
+	page, err := e.search(ctx, q)
+	switch {
+	case err == nil:
+		complete(resilience.Success)
+	case ctx.Err() != nil || !errors.Is(err, catalog.ErrUnavailable):
+		complete(resilience.Ignore)
+	default:
+		complete(resilience.Failure)
+	}
+	return page, err
+}
+
+func (e *Elastic) search(ctx context.Context, q catalog.SearchQuery) (catalog.Page, error) {
 	const keepAlive = "45s"
 	var cursor position
 	if q.Cursor != "" {

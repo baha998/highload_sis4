@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relay
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: relay
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: relay
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      initContainers:
+        - name: migrate-db
+          image: product-catalog:sis4
+          imagePullPolicy: IfNotPresent
+          command: [/app/catalogctl, migrate]
+          envFrom:
+            - configMapRef:
+                name: catalog-config
+          env:
+            - name: PRIMARY_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-connections
+                  key: PRIMARY_DATABASE_URL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 96Mi
+      containers:
+        - name: relay
+          image: product-catalog:sis4
+          imagePullPolicy: IfNotPresent
+          command: [/app/indexer]
+          envFrom:
+            - configMapRef:
+                name: catalog-config
+          env:
+            - name: INDEXER_MODE
+              value: relay
+            - name: PRIMARY_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-connections
+                  key: PRIMARY_DATABASE_URL
+            - name: KAFKA_BROKERS
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-connections
+                  key: KAFKA_BROKERS
+          ports:
+            - name: health
+              containerPort: 9091
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            periodSeconds: 3
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 192Mi

@@ -21,6 +21,7 @@ import (
 	"product-catalog/internal/catalog"
 	"product-catalog/internal/httpapi"
 	"product-catalog/internal/observability"
+	"product-catalog/internal/outbox"
 	"product-catalog/internal/storage/postgres"
 	"product-catalog/migrations"
 )
@@ -103,8 +104,8 @@ func create(t *testing.T, ctx context.Context, s *catalog.Service, sku string) c
 
 func TestCatalogHTTPAndPagination(t *testing.T) {
 	ctx, _, repo, _ := lab(t)
-	service := catalog.New(repo, nil, nil)
-	h := httpapi.New(service, repo.Ping, slog.New(slog.NewTextHandler(io.Discard, nil)), observability.New(), time.Second, 5)
+	service := catalog.New(repo, nil, nil, catalog.CacheLoad{})
+	h := httpapi.New(service, repo.Ping, slog.New(slog.NewTextHandler(io.Discard, nil)), observability.New(), time.Second, httpapi.Limits{Global: 5})
 	request := func(path string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
@@ -140,7 +141,7 @@ func TestCatalogHTTPAndPagination(t *testing.T) {
 
 func TestOptimisticLockAndAtomicOutbox(t *testing.T) {
 	ctx, pool, repo, _ := lab(t)
-	s := catalog.New(repo, nil, nil)
+	s := catalog.New(repo, nil, nil, catalog.CacheLoad{})
 	p := create(t, ctx, s, "race")
 	var wg sync.WaitGroup
 	start := make(chan struct{})
@@ -190,7 +191,7 @@ func TestOptimisticLockAndAtomicOutbox(t *testing.T) {
 
 func TestLeaseCrashRecoveryAndFencing(t *testing.T) {
 	ctx, pool, repo, _ := lab(t)
-	s := catalog.New(repo, nil, nil)
+	s := catalog.New(repo, nil, nil, catalog.CacheLoad{})
 	create(t, ctx, s, "claim")
 	claim := func(n int) int {
 		events, err := repo.Claim(ctx, n, time.Minute)
@@ -233,9 +234,56 @@ func TestLeaseCrashRecoveryAndFencing(t *testing.T) {
 	}
 }
 
+func TestRelayClaimsProductVersionsInOrder(t *testing.T) {
+	ctx, pool, repo, _ := lab(t)
+	service := catalog.New(repo, nil, nil, catalog.CacheLoad{})
+	first := create(t, ctx, service, "ordered-relay")
+	price := first.Price + 1
+	next, err := service.Update(ctx, first.ID, catalog.Patch{Version: first.Version, Price: &price})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := create(t, ctx, service, "independent-relay")
+	relay := postgres.RelayQueue{Repository: repo}
+	claim := func(limit int) []outbox.Event {
+		t.Helper()
+		events, err := relay.Claim(ctx, limit, time.Minute)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return events
+	}
+	claimed := claim(1)
+	if len(claimed) != 1 || claimed[0].ProductID != first.ID || claimed[0].Version != first.Version || claimed[0].CreatedAt.IsZero() {
+		t.Fatalf("unexpected first claim: %v", claimed)
+	}
+	if independent := claim(4); len(independent) != 1 || independent[0].ProductID != other.ID {
+		t.Fatalf("only the independent product should be claimable: %v", independent)
+	}
+	if err := relay.Retry(ctx, claimed[0], time.Minute, "broker unavailable"); err != nil {
+		t.Fatal(err)
+	}
+	if events := claim(4); len(events) != 0 {
+		t.Fatalf("newer version overtook a delayed predecessor: %v", events)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE outbox SET available_at=now() WHERE id=$1", claimed[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	retried := claim(4)
+	if len(retried) != 1 || retried[0].ID != claimed[0].ID {
+		t.Fatalf("unexpected retry claim: %v", retried)
+	}
+	if err := relay.Ack(ctx, retried[0]); err != nil {
+		t.Fatal(err)
+	}
+	if events := claim(4); len(events) != 1 || events[0].ProductID != first.ID || events[0].Version != next.Version {
+		t.Fatalf("next product version did not become claimable: %v", events)
+	}
+}
+
 func TestUnsafeWatermarkSkipsLateCommit(t *testing.T) {
 	ctx, pool, repo, _ := lab(t)
-	s := catalog.New(repo, nil, nil)
+	s := catalog.New(repo, nil, nil, catalog.CacheLoad{})
 	a := create(t, ctx, s, "watermark-a")
 	b := create(t, ctx, s, "watermark-b")
 	tx, err := pool.Begin(ctx)
@@ -280,7 +328,7 @@ func TestUnsafeWatermarkSkipsLateCommit(t *testing.T) {
 
 func TestPartitionRetentionSafety(t *testing.T) {
 	ctx, pool, repo, _ := lab(t)
-	p := create(t, ctx, catalog.New(repo, nil, nil), "retention")
+	p := create(t, ctx, catalog.New(repo, nil, nil, catalog.CacheLoad{}), "retention")
 	sql, err := os.ReadFile("../../benchmarks/sql/partitions.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -351,7 +399,7 @@ func TestReplicaRouting(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(replica.Close)
-	s := catalog.New(writer, nil, nil)
+	s := catalog.New(writer, nil, nil, catalog.CacheLoad{})
 	p := create(t, ctx, s, "freshness")
 	routed := postgres.New(pool, replica, time.Second, true, nil)
 	eventually(t, func() bool {
@@ -427,7 +475,7 @@ func TestPgBouncerCompatibility(t *testing.T) {
 	}
 	defer pool.Close()
 	repo := postgres.New(pool, nil, time.Second, false, nil)
-	service := catalog.New(repo, nil, nil)
+	service := catalog.New(repo, nil, nil, catalog.CacheLoad{})
 	var category, brand int64
 	nonce := rand.Text()
 	if err := pool.QueryRow(ctx, "INSERT INTO categories(name) VALUES($1) RETURNING id", nonce).Scan(&category); err != nil {

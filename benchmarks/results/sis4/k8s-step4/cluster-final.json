@@ -1,0 +1,62 @@
+{
+  "deployments": [
+    {
+      "name": "api",
+      "replicas": 1,
+      "ready": 1
+    },
+    {
+      "name": "elasticsearch",
+      "replicas": 1,
+      "ready": 1
+    },
+    {
+      "name": "kafka",
+      "replicas": 1,
+      "ready": 1
+    },
+    {
+      "name": "kafka-indexer",
+      "replicas": 1,
+      "ready": 1
+    },
+    {
+      "name": "postgres",
+      "replicas": 1,
+      "ready": 1
+    },
+    {
+      "name": "redis",
+      "replicas": 1,
+      "ready": 1
+    },
+    {
+      "name": "relay",
+      "replicas": 1,
+      "ready": 1
+    }
+  ],
+  "temporary_api_overrides_removed": true,
+  "hpa_min": 1,
+  "hpa_max": 4,
+  "hpa_cpu_target_percent": 60,
+  "postgres_products": 50000,
+  "postgres_pending_outbox": 0,
+  "elasticsearch_products": 50000,
+  "api_readiness": {
+    "status": "ready"
+  },
+  "consumer_lag_metrics": [
+    "catalog_kafka_consumer_lag{group=\"catalog-es-indexer\",partition=\"0\",topic=\"product.events\"} 0",
+    "catalog_kafka_consumer_lag{group=\"catalog-es-indexer\",partition=\"1\",topic=\"product.events\"} 0",
+    "catalog_kafka_consumer_lag{group=\"catalog-es-indexer\",partition=\"2\",topic=\"product.events\"} 0",
+    "catalog_kafka_consumer_lag{group=\"catalog-es-indexer\",partition=\"3\",topic=\"product.events\"} 0",
+    "catalog_kafka_consumer_lag{group=\"catalog-es-indexer\",partition=\"4\",topic=\"product.events\"} 0",
+    "catalog_kafka_consumer_lag{group=\"catalog-es-indexer\",partition=\"5\",topic=\"product.events\"} 0"
+  ],
+  "dlq_partition_end_offsets": [
+    "product.events.dlq:0:2",
+    "product.events.dlq:1:2",
+    "product.events.dlq:2:3"
+  ]
+}

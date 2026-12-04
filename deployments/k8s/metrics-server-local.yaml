@@ -1,0 +1,7 @@
+# Apply only to a local Metrics Server that cannot verify its kubelet certificates.
+- op: test
+  path: /spec/template/spec/containers/0/name
+  value: metrics-server
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --kubelet-insecure-tls
